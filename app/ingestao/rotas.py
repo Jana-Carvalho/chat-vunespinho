@@ -32,13 +32,23 @@ def como_json(documento: Documento) -> dict:
         "trechos": len(documento.trechos),
     }
 
+# POST /documentos — Enviar documento
+@rotas.post("", status_code=201)
+async def enviar_documento(arquivo: UploadFile, request: Request):
+    try:
+        conteudo = await arquivo.read()
+        documento = servico(request).enviar(arquivo.filename, conteudo)
+        return como_json(documento)
 
-# TODO 6 — as rotas das user stories "Enviar documento" e "Acompanhar situação".
-# Por quê: é por elas que o Curador usa a ingestão.
-# POST /documentos: recebe o arquivo (UploadFile) e chama servico(request).enviar(nome, bytes);
-#   devolve como_json(documento) com 201; TipoNaoSuportadoError vira HTTPException 415.
-# GET /documentos: devolve a lista com como_json de cada documento.
-# Escreva aqui as duas funções, com @rotas.post("", status_code=201) e @rotas.get("").
+    except TipoNaoSuportadoError as erro:
+        raise HTTPException(status_code=415, detail=str(erro))
+
+
+# GET /documentos — Listar documentos e suas situações
+@rotas.get("")
+def listar_documentos(request: Request):
+    documentos = servico(request).listar()
+    return [como_json(documento) for documento in documentos]
 
 
 # AULA 7 — não mexa hoje. As rotas de reprocessar e remover:
