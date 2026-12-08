@@ -20,21 +20,52 @@ class Extrator(Protocol):
 
 
 class ExtratorPDF:
-    # TODO 3 — devolver o texto de todas as páginas do PDF (pypdf: PdfReader).
-    # Por quê: é daqui que sai o texto que o assistente vai consultar.
-    # PDF que não abre: raise ExtracaoError com o motivo (use "from erro").
-    # PDF sem texto (escaneado ou vazio): raise ExtracaoError("PDF sem texto ...").
     def extrair(self, caminho: Path) -> str:
-        raise NotImplementedError("TODO 3")
+        try:
+            leitor = PdfReader(caminho)
+
+            textos = []
+            for pagina in leitor.pages:
+                texto = pagina.extract_text()
+                if texto:
+                    textos.append(texto)
+
+            texto_completo = "\n".join(textos).strip()
+
+            if not texto_completo:
+                raise ExtracaoError("PDF sem texto aproveitável.")
+
+            return texto_completo
+
+        except ExtracaoError:
+            raise
+        except Exception as erro:
+            raise ExtracaoError(f"Não foi possível abrir o PDF: {erro}") from erro
 
 
 class ExtratorHTML:
     # Partes da página que não são conteúdo.
     FORA_DO_CONTEUDO = ["script", "style", "nav", "footer"]
 
-    # TODO 4 — devolver só o texto do conteúdo da página (BeautifulSoup, "html.parser").
-    # Por quê: menu, rodapé e scripts virariam trechos inúteis na busca.
-    # Remova as marcas de FORA_DO_CONTEUDO antes de pegar o texto.
-    # Página sem texto: raise ExtracaoError.
     def extrair(self, caminho: Path) -> str:
-        raise NotImplementedError("TODO 4")
+        try:
+            conteudo = caminho.read_text(encoding="utf-8")
+            soup = BeautifulSoup(conteudo, "html.parser")
+
+            # Remove elementos que não fazem parte do conteúdo principal
+            for marca in self.FORA_DO_CONTEUDO:
+                for elemento in soup.find_all(marca):
+                    elemento.decompose()
+
+            # Extrai o texto restante da página
+            texto = soup.get_text(separator=" ", strip=True)
+
+            if not texto:
+                raise ExtracaoError("HTML sem texto aproveitável.")
+
+            return texto
+
+        except ExtracaoError:
+            raise
+        except Exception as erro:
+            raise ExtracaoError(f"Não foi possível ler o HTML: {erro}") from erro
