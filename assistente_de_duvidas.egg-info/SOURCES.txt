@@ -1,0 +1,13 @@
+README.md
+pyproject.toml
+app/__init__.py
+app/main.py
+app/ingestao/extratores.py
+app/ingestao/modelo.py
+app/ingestao/rotas.py
+app/ingestao/servico.py
+assistente_de_duvidas.egg-info/PKG-INFO
+assistente_de_duvidas.egg-info/SOURCES.txt
+assistente_de_duvidas.egg-info/dependency_links.txt
+assistente_de_duvidas.egg-info/top_level.txt
+tests/test_sobe.py

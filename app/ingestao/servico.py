@@ -49,14 +49,6 @@ class ServicoIngestao:
             raise DocumentoNaoEncontradoError(f"documento {id} não existe")
         return documento
 
-    # TODO 5 — processar: percorrer o diagrama de estados, etapa por etapa.
-    # Por quê: é o caminho do arquivo enviado até o documento disponível.
-    # 1. documento.iniciar()
-    # 2. extrair o texto com o extrator do tipo do documento (self.extratores)
-    # 3. avancar para FRAGMENTANDO e guardar os trechos (Trecho(ordem, texto))
-    # 4. avancar para GERANDO_EMBEDDINGS e, por enquanto, direto para DISPONIVEL (aula 11)
-    # Se a extração der ExtracaoError: documento.falhar(motivo).
-    # No fim, sempre: self.repositorio.atualizar(documento).
     def processar(self, documento: Documento) -> None:
         try:
             # 1. Inicia o processamento do documento
@@ -86,7 +78,7 @@ class ServicoIngestao:
         finally:
             # Sempre atualiza o documento no repositório
             self.repositorio.atualizar(documento)
-            
+
     # AULA 7 — não mexa hoje. Reprocessar (RF16) e remover (RF17).
     def reprocessar(self, id: int) -> Documento:
         raise NotImplementedError("aula 7")
