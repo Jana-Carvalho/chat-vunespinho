@@ -12,17 +12,26 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
+from app.ingestao.rotas import rotas as rotas_ingestao
+
 PASTA = Path(__file__).parent
 
 
-def criar_app(caminho_banco: str | None = None) -> FastAPI:
+def criar_app(
+    caminho_banco: str | None = None,
+    pasta_dados: str | None = None,
+) -> FastAPI:
     """Monta a aplicação.
 
-    Recebe o caminho do banco SQLite em vez de fixá-lo no código: assim os
-    testes passam um banco temporário e nunca tocam no banco de verdade.
+    Recebe o caminho do banco SQLite e da pasta de dados em vez de fixá-los
+    no código: assim os testes passam locais temporários e nunca tocam nos
+    dados de verdade.
     """
     app = FastAPI(title="Assistente de dúvidas")
     app.state.caminho_banco = caminho_banco or os.environ.get("CHATBOT_DB", "chatbot.db")
+    app.state.pasta_dados = pasta_dados or os.environ.get("CHATBOT_DADOS", "dados")
+
+    app.include_router(rotas_ingestao)
 
     @app.get("/", response_class=HTMLResponse)
     def pagina() -> str:
