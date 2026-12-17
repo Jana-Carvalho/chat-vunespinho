@@ -25,12 +25,49 @@ Ver o desenho: copie o bloco abaixo em https://mermaid.live, ou abra este arquiv
 ```mermaid
 sequenceDiagram
     actor U as Usuário
-    %% participant T as :pagina.html
-    %% U->>T: digita a pergunta e envia     (chamada: seta cheia)
-    %% R-->>T: 201                           (resposta: tracejada)
-    %% alt condição
-    %%     ...
-    %% else outra condição
-    %%     ...
-    %% end
+    participant T as pagina.html
+    participant R as rotas
+    participant SP as ServicoPergunta
+    participant RC as RepositorioConversa
+    participant BPC as BuscaPalavraChave
+    participant C as citacao
+
+    U->>T: Digita a pergunta e envia
+        T-->>U:Envia uma saudação
+    T->>R: POST/sessoes/{id}/perguntas
+    R->>SP: perguntar(id, texto)
+
+    SP->>RC: buscar_sessao(id)
+    RC-->>SP: Devolve a sessão
+
+    alt Sessão não existe
+        SP-->>R: Sessão não encontrada
+        R-->>T: 404 Not Found
+    else Sessão existe
+        alt Sessão sem mensagem há mais de 30 minutos
+            SP->>RC: Criar nova sessão
+            RC-->>SP: Devolve a nova sessão e saudação
+        end
+
+        SP->>BPC: buscar(texto)
+        BPC->>RC: trechos_disponiveis()
+        RC-->>BPC: Devolve os trechos
+        BPC->>BPC: Ordena por quantidade de palavras coincidentes
+        BPC-->>SP: Devolve até 3 trechos
+
+        alt Foram encontrados trechos
+            SP->>C: citar(trechos)
+            C-->>SP: Devolve documento e trecho de cada citação
+        else Nenhum trecho encontrado
+            SP->>SP: Gera resposta "não encontrei"
+        end
+
+        SP->>RC: registrar(sessão, pergunta, resposta, citações)
+        Note over RC: Grava pergunta e resposta em ordem
+        RC-->>SP: Confirma o registro
+
+        SP-->>R: Devolve resposta e citações
+        R-->>T: 201 Created
+        T-->>U: Exibe resposta e fontes
+    end
 ```

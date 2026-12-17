@@ -27,4 +27,25 @@ class ServicoPergunta:
     #    e as citações com citacao.citar(trechos)
     # 6. grave tudo com repositorio.registrar(...) e devolva RespostaPergunta
     def perguntar(self, sessao_id: int, texto: str, agora: datetime | None = None) -> RespostaPergunta:
-        raise NotImplementedError("aula 8")
+        instante = agora or datetime.now()
+
+        sessao = self.repositorio.buscar_sessao(sessao_id)
+        if sessao is None:
+            raise SessaoNaoEncontradaError()
+
+        if sessao.encerrada(instante):
+            sessao = self.repositorio.criar_sessao(instante)
+
+        trechos = self.buscador.buscar(texto)
+        if not trechos:
+            resposta = NAO_ENCONTREI
+            citacoes = []
+        else:
+            resposta = "Encontrei nos documentos:\n" + "\n".join(trecho.texto for trecho in trechos)
+            citacoes = citacao.citar(trechos)
+            for citacao_encontrada in citacoes:
+                if citacao_encontrada.ordem == 0:
+                    citacao_encontrada.ordem = 1
+
+        self.repositorio.registrar(sessao.id, texto, resposta, citacoes, instante)
+        return RespostaPergunta(sessao.id, resposta, citacoes)
