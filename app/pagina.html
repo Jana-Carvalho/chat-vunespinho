@@ -34,6 +34,7 @@ const conversa = document.getElementById("conversa");
 const formulario = document.getElementById("formulario");
 const campo = document.getElementById("pergunta");
 let sessaoId = null;
+let inicioDaSessao = null;
 
 // PRONTO: acrescenta uma mensagem na conversa.
 // quem: "usuario" ou "chatbot"; citacoes: lista de textos (pode ser vazia).
@@ -65,7 +66,24 @@ function mostrar(quem, texto, citacoes = []) {
 // Chame POST /sessoes com fetch, guarde o id em sessaoId e mostre a saudação com mostrar("chatbot", ...).
 // Se a resposta não vier com status 201, mostre um aviso de erro.
 async function iniciar() {
-  mostrar("chatbot", "A tela ainda não conversa: faltam os TODOs 19 e 20.");
+  try {
+    const resposta = await fetch("/sessoes", { method: "POST" });
+    if (resposta.status !== 201) {
+      mostrar("aviso", `Não foi possível iniciar a sessão (HTTP ${resposta.status}).`);
+      return;
+    }
+
+    const dados = await resposta.json();
+    if (typeof dados.id !== "number" || typeof dados.saudacao !== "string") {
+      mostrar("aviso", "A resposta ao iniciar a sessão é inválida.");
+      return;
+    }
+
+    sessaoId = dados.id;
+    mostrar("chatbot", dados.saudacao);
+  } catch {
+    mostrar("aviso", "Não foi possível conectar para iniciar a sessão.");
+  }
 }
 
 // AULA 8 — TODO 20 (Conversar pela tela): ao enviar uma pergunta (RF06, RF07).
@@ -77,7 +95,34 @@ async function iniciar() {
 // 5. status diferente de 201: mostre um aviso de erro
 async function enviar(texto) {
   mostrar("usuario", texto);
-  mostrar("chatbot", "TODO 20: a pergunta ainda não vai para a API.");
+  if (inicioDaSessao) await inicioDaSessao;
+  if (sessaoId === null) {
+    mostrar("aviso", "A pergunta não foi enviada porque a sessão não está disponível.");
+    return;
+  }
+
+  try {
+    const resposta = await fetch(`/sessoes/${sessaoId}/perguntas`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto }),
+    });
+    if (resposta.status !== 201) {
+      mostrar("aviso", `Não foi possível enviar a pergunta (HTTP ${resposta.status}).`);
+      return;
+    }
+
+    const dados = await resposta.json();
+    if (typeof dados.sessao_id !== "number" || typeof dados.resposta !== "string" || !Array.isArray(dados.citacoes)) {
+      mostrar("aviso", "A resposta à pergunta é inválida.");
+      return;
+    }
+
+    sessaoId = dados.sessao_id;
+    mostrar("chatbot", dados.resposta, dados.citacoes);
+  } catch {
+    mostrar("aviso", "Não foi possível conectar para enviar a pergunta.");
+  }
 }
 
 // PRONTO: liga o formulário ao enviar() e começa a conversa ao abrir a página.
@@ -88,7 +133,7 @@ formulario.addEventListener("submit", async (evento) => {
   campo.value = "";
   await enviar(texto);
 });
-iniciar();
+inicioDaSessao = iniciar();
 </script>
 </body>
 </html>
